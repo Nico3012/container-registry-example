@@ -3,20 +3,202 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101522">
-    <title>Ein kleines Beispiel</title>
+    <meta name="theme-color" content="#090b12">
+    <meta name="description" content="Eine interaktive Reise von Jupiters Ozeanmond bis zum Rand des beobachtbaren Universums.">
+    <title>Orbital — Eine Reise durchs Universum</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <main class="card">
-      <div class="icon" aria-hidden="true">✦</div>
-      <p class="eyebrow">GO · STATIC WEB</p>
-      <h1>Ein kleines<br><span>Beispiel.</span></h1>
-      <p class="description">Eine schlichte, statische Seite — ausgeliefert von einem kleinen Go-Webserver.</p>
-      <button id="hello-button" type="button">Einfach mal klicken <span aria-hidden="true">↗</span></button>
-      <p id="message" class="message" aria-live="polite"></p>
-      <div class="footer"><span class="status-dot"></span> Läuft lokal. Alles gut.</div>
-    </main>
+    <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+    <div class="ambient-light" id="ambient-light" aria-hidden="true"></div>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="wordmark" href="#" aria-label="Orbital – zum Anfang">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span>orbital<span class="wordmark-dot">.</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Hauptnavigation">
+          <a href="#atlas">Kosmischer Atlas</a>
+          <a href="#lab">Gravitationslabor</a>
+          <a href="#quiz">Wissenscheck</a>
+        </nav>
+        <span class="topbar-meta"><site-status mode="online"></site-status></span>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> EINE INTERAKTIVE REISE DURCH DEN KOSMOS</p>
+            <h1 id="hero-title">Das Universum.<br><span>Zum Erkunden.</span></h1>
+            <p class="hero-description">Von Ozeanen unter fremdem Eis bis zu schwarzen Löchern, die Raum und Zeit verbiegen. Entdecke die Ideen hinter den erstaunlichsten Orten im All.</p>
+            <div class="hero-actions">
+              <a class="explore-button" href="#atlas">
+                <span>Reise beginnen</span><span class="button-arrow" aria-hidden="true">↓</span>
+              </a>
+              <span class="action-note">SCROLLEN · HOVER · ENTDECKEN</span>
+            </div>
+            <div class="hero-meta">
+              <span><span class="live-dot"></span> 4 ZIELE IM ATLAS</span>
+              <span>CA. 5 MINUTEN</span>
+            </div>
+          </div>
+
+          <div class="visual" id="visual" aria-label="Interaktive 3D-Ansicht eines Planeten. Mit der Maus bewegen und ziehen.">
+            <canvas id="universe" aria-hidden="true"></canvas>
+            <div class="visual-vignette" aria-hidden="true"></div>
+            <div class="visual-label label-top"><span class="label-cross">✳</span> ORBITAL OBSERVATORY / 01</div>
+            <div class="visual-label label-bottom"><span class="label-rule"></span> ZIEHEN ZUM DREHEN</div>
+            <div class="coordinate coordinate-top">UNBEKANNTER<br>SEKTOR 00.001</div>
+            <div class="coordinate coordinate-bottom">OBJEKT <span>ERDE?</span></div>
+            <div class="visual-tooltip" id="visual-tooltip" role="status" hidden></div>
+            <span class="orbit-index index-one">HOVER</span>
+            <span class="orbit-index index-two">DRAG</span>
+          </div>
+        </section>
+
+        <section class="cosmic-facts" aria-label="Kosmische Maßstäbe">
+          <div class="cosmic-fact"><span class="fact-number">13,8<span> Mrd.</span></span><span class="fact-caption">JAHRE UNIVERSUM</span></div>
+          <div class="cosmic-fact"><span class="fact-number">93<span> Mrd. Lj</span></span><span class="fact-caption">DURCHMESSER DES BEOBACHTBAREN UNIVERSUMS</span></div>
+          <div class="cosmic-fact"><span class="fact-number">380.000</span><span class="fact-caption">JAHRE BIS LICHT FREI REISEN KONNTE</span></div>
+          <div class="facts-aside">WISST DU,<br>WAS DAS BEDEUTET?</div>
+        </section>
+
+        <section class="atlas-section section-block" id="atlas" aria-labelledby="atlas-title">
+          <div class="section-heading reveal">
+            <p class="eyebrow"><span class="eyebrow-line"></span> 01 / KOSMISCHER ATLAS</p>
+            <h2 id="atlas-title">Vier Orte.<br><span>Unendlich viele Fragen.</span></h2>
+            <p>Fahre über ein Ziel oder wähle es aus. Jedes davon erzählt etwas Grundlegendes darüber, wie unser Universum funktioniert.</p>
+          </div>
+
+          <div class="atlas-layout reveal">
+            <div class="atlas-menu" role="group" aria-label="Lernziel auswählen">
+              <button class="target-button is-active" type="button" data-target="europa" aria-pressed="true">
+                <span class="target-number">01</span><span class="target-label"><strong>Europa</strong><small>OZEANMOND</small></span><span class="target-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="target-button" type="button" data-target="pulsar" aria-pressed="false">
+                <span class="target-number">02</span><span class="target-label"><strong>Pulsar</strong><small>STERNENLEICHE</small></span><span class="target-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="target-button" type="button" data-target="sagittarius" aria-pressed="false">
+                <span class="target-number">03</span><span class="target-label"><strong>Sagittarius A*</strong><small>GALAKTISCHES ZENTRUM</small></span><span class="target-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="target-button" type="button" data-target="background" aria-pressed="false">
+                <span class="target-number">04</span><span class="target-label"><strong>Kosmischer Nachhall</strong><small>MIKROWELLEN-HINTERGRUND</small></span><span class="target-arrow" aria-hidden="true">↗</span>
+              </button>
+              <p class="menu-hint"><span class="hint-cursor">↖</span> HOVER ODER AUSWÄHLEN</p>
+            </div>
+
+            <article class="atlas-card" aria-live="polite">
+              <div class="atlas-card-top">
+                <span id="atlas-category">JUPITERMOND · OZEANWELT</span>
+                <span class="atlas-counter" id="atlas-counter">01 / 04</span>
+              </div>
+              <div class="artifact-visual" id="artifact-visual" data-look="europa" aria-hidden="true">
+                <div class="art-orbit orbit-a"></div>
+                <div class="art-orbit orbit-b"></div>
+                <div class="art-world"></div>
+                <span class="art-star star-a"></span><span class="art-star star-b"></span><span class="art-star star-c"></span>
+                <span class="art-scanline"></span>
+                <span class="art-coordinate">FIELD STUDY<br><b id="art-id">E-04</b></span>
+              </div>
+              <div class="atlas-card-content">
+                <h3 id="atlas-heading">Eine Welt aus Eis.<br>Und darunter: ein Ozean.</h3>
+                <p id="atlas-description">Unter Europas gefrorener Kruste könnte sich ein globaler Salzwasserozean verbergen — einer der spannendsten Orte bei der Suche nach Leben außerhalb der Erde.</p>
+                <div class="atlas-stats">
+                  <div><span class="stat-label" id="atlas-stat-one-label">UMLAUF UM JUPITER</span><strong id="atlas-stat-one">3,55 Tage</strong></div>
+                  <div><span class="stat-label" id="atlas-stat-two-label">EISKRUSTE</span><strong id="atlas-stat-two">einige Kilometer</strong></div>
+                </div>
+                <div class="deep-note"><span class="deep-note-icon">↳</span><p id="atlas-deep-note">Europa ist durch eine Bahnresonanz mit Io und Ganymed ständigem Gezeitenzug ausgesetzt. Das Kneten im Inneren könnte genug Wärme erzeugen, um den Ozean flüssig zu halten.</p></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="lab-section section-block" id="lab" aria-labelledby="lab-title">
+          <div class="lab-copy reveal">
+            <p class="eyebrow"><span class="eyebrow-line"></span> 02 / GRAVITATIONSLABOR</p>
+            <h2 id="lab-title">Wie groß ist<br><span>ein schwarzes Loch?</span></h2>
+            <p>Die Masse bestimmt den Radius des Ereignishorizonts. Bewege den Regler: Du kannst von einem Sternrest bis zu einem galaktischen Giganten reisen.</p>
+            <label class="mass-label" for="mass-slider">MASSE DES SCHWARZEN LOCHS <span id="mass-value">4,3 Mio. M☉</span></label>
+            <input id="mass-slider" type="range" min="0" max="9" step="0.001" value="6.633468" aria-label="Masse des schwarzen Lochs in Sonnenmassen">
+            <div class="range-ends"><span>1 SONNENMASSE</span><span>1 MRD. SONNENMASSEN</span></div>
+            <div class="equation"><span>FORMEL</span><code>r<sub>s</sub> = 2GM / c²</code><span>≈ 2,95 km × (M / M☉)</span></div>
+          </div>
+          <div class="lab-display reveal">
+            <div class="lab-display-top"><span>EREIGNISHORIZONT</span><span id="hole-kind">SAGITTARIUS A*</span></div>
+            <div class="blackhole-stage" id="blackhole-stage" aria-label="Visualisierte Größe des Ereignishorizonts">
+              <div class="lens-halo"></div>
+              <div class="accretion-disk"></div>
+              <div class="blackhole" id="blackhole"></div>
+              <span class="stage-orbit orbit-one"></span><span class="stage-orbit orbit-two"></span>
+              <span class="stage-label label-rs">r<sub>s</sub></span>
+              <span class="stage-label label-photon">PHOTONENSPHÄRE · 1,5 r<sub>s</sub></span>
+              <span class="stage-star star-left"></span><span class="stage-star star-right"></span>
+            </div>
+            <div class="radius-readout"><span>RADIUS DES EREIGNISHORIZONTS</span><strong id="radius-value">12,7 Mio. km</strong></div>
+            <p class="lab-caption">Das Bild ist nicht maßstabsgetreu: Die Animation komprimiert den Größenbereich logarithmisch, damit du die Entwicklung sehen kannst.</p>
+          </div>
+          <p class="lab-footnote reveal"><strong>Ein wichtiger Unterschied:</strong> Der Ereignishorizont ist keine feste Oberfläche. Er markiert die Grenze, hinter der selbst Licht nicht mehr nach außen gelangen kann. Die Rechnung nimmt ein nichtrotierendes, ungeladenes Loch an.</p>
+        </section>
+
+        <section class="quiz-section section-block" id="quiz" aria-labelledby="quiz-title">
+          <div class="quiz-intro reveal">
+            <p class="eyebrow"><span class="eyebrow-line"></span> 03 / WISSENSCHECK</p>
+            <h2 id="quiz-title">Drei Fragen.<br><span>Kein Teleskop nötig.</span></h2>
+            <p>Prüfe deine Intuition. Die Antworten sind manchmal seltsamer als Science-Fiction.</p>
+            <div class="quiz-score-mark"><span id="quiz-score-large">00</span><small>PUNKTE<br>BISHER</small></div>
+          </div>
+          <div class="quiz-card reveal">
+            <div class="quiz-card-top"><span id="quiz-step">FRAGE 01 / 03</span><span id="quiz-score">0 RICHTIG</span></div>
+            <div class="quiz-progress"><span id="quiz-progress-fill"></span></div>
+            <h3 id="quiz-question">Wenn die Sonne plötzlich durch ein schwarzes Loch gleicher Masse ersetzt würde: Was geschieht mit der Erde?</h3>
+            <div class="quiz-options" id="quiz-options" role="group" aria-label="Antwort auswählen">
+              <button class="quiz-option" type="button" data-answer="0"><span>A</span><span>Sie würde sofort hineingezogen.</span></button>
+              <button class="quiz-option" type="button" data-answer="1"><span>B</span><span>Sie bliebe zunächst fast auf derselben Umlaufbahn.</span></button>
+              <button class="quiz-option" type="button" data-answer="2"><span>C</span><span>Sie würde aus dem Sonnensystem geschleudert.</span></button>
+            </div>
+            <div class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite"></div>
+            <button class="quiz-next" id="quiz-next" type="button" hidden>WEITER <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+
+        <section class="deep-section section-block" id="deep-dive" aria-labelledby="deep-title">
+          <div class="deep-heading reveal">
+            <p class="eyebrow"><span class="eyebrow-line"></span> 04 / EINE EBENE TIEFER</p>
+            <h2 id="deep-title">Das Seltsame ist<br><span>oft das Wahre.</span></h2>
+            <p>Klappe ein Thema auf. Hier wird es ein wenig anspruchsvoller — aber nicht weniger faszinierend.</p>
+          </div>
+          <div class="deep-list reveal">
+            <details class="deep-item">
+              <summary><span class="deep-index">01</span><span class="deep-question">Was sehen wir, wenn wir weit hinausschauen?</span><span class="deep-mark">+</span></summary>
+              <div class="deep-answer"><p>Wir sehen auch zurück in die Zeit. Licht braucht Zeit bis zu uns: Eine Galaxie in zehn Milliarden Lichtjahren Entfernung zeigen wir so, wie sie vor ungefähr zehn Milliarden Jahren war. Die kosmische Expansion macht die genaue Beziehung zwischen Entfernung und Rückblickzeit allerdings komplexer als eine einfache Division.</p><span>STICHWORT <b>LICHTLAUFZEIT</b></span></div>
+            </details>
+            <details class="deep-item">
+              <summary><span class="deep-index">02</span><span class="deep-question">Dunkle Materie: unsichtbar, aber messbar?</span><span class="deep-mark">+</span></summary>
+              <div class="deep-answer"><p>Galaxien rotieren so, als wäre mehr Masse vorhanden, als wir als Sterne und Gas sehen. Auch Gravitationslinsen verraten zusätzliche Schwerkraft. Dunkle Materie ist der Name für diese Hinweise — was genau sie ist, wissen wir noch nicht; ein Teilchen wurde bisher nicht eindeutig nachgewiesen.</p><span>STICHWORT <b>GRAVITATIONSLINSEN</b></span></div>
+            </details>
+            <details class="deep-item">
+              <summary><span class="deep-index">03</span><span class="deep-question">Warum steht das Webb-Teleskop so weit draußen?</span><span class="deep-mark">+</span></summary>
+              <div class="deep-answer"><p>Das James-Webb-Weltraumteleskop umkreist die Sonne nahe dem Lagrange-Punkt L₂, etwa 1,5 Millionen Kilometer von der Erde entfernt. Erde und Sonne bleiben dabei ungefähr auf derselben Seite des Teleskops. Ein mehrschichtiger Sonnenschutz hält seine Instrumente kalt genug für Infrarotbeobachtungen.</p><span>STICHWORT <b>LAGRANGE-PUNKT L₂</b></span></div>
+            </details>
+          </div>
+        </section>
+
+        <section class="final-callout reveal" aria-label="Abschluss">
+          <span class="callout-star" aria-hidden="true">✳</span>
+          <p>DU BIST EIN TEIL DAVON.</p>
+          <h2>Und das Universum<br><span>ist noch lange nicht fertig.</span></h2>
+          <a href="#atlas">NOCH EINMAL LOSFLIEGEN <span aria-hidden="true">↑</span></a>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <a class="footer-brand" href="#">orbital.</a>
+        <span>GEMACHT ZUM STAUNEN · OHNE TRACKING</span>
+        <span class="footer-right">EIN KLEINES WEB-UNIVERSUM <span aria-hidden="true">✳</span></span>
+      </footer>
+    </div>
   </body>
 </html>
