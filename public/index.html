@@ -3,201 +3,645 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#090b12">
-    <meta name="description" content="Eine interaktive Reise von Jupiters Ozeanmond bis zum Rand des beobachtbaren Universums.">
-    <title>Orbital — Eine Reise durchs Universum</title>
+    <meta name="theme-color" content="#04060d">
+    <meta name="description" content="ORBITAL — Eine hochgradig interaktive 3D-Reise durchs Universum mit WebGL-Shadern, Kosmischem Maßstab, Gravitationslabor, Live-Orrery und Orbital-Spiel. 100% statische Webseite.">
+    <title>Orbital — Interaktives Kosmisches Observatorium</title>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/css/interactive.css">
     <script type="module" src="/app.js"></script>
   </head>
   <body>
+    <canvas id="bg-starfield" class="bg-starfield" aria-hidden="true"></canvas>
+    <div class="ambient-glow" id="ambient-glow" aria-hidden="true"></div>
+    <div class="warp-overlay" id="warp-overlay" aria-hidden="true"></div>
     <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
-    <div class="ambient-light" id="ambient-light" aria-hidden="true"></div>
+
+    <!-- Command Palette Modal (Ctrl+K / Cmd+K) -->
+    <div class="cmd-backdrop" id="cmd-backdrop" hidden>
+      <div class="cmd-dialog" role="dialog" aria-modal="true" aria-labelledby="cmd-title">
+        <div class="cmd-header">
+          <span class="cmd-icon" aria-hidden="true">⌘</span>
+          <input id="cmd-input" type="text" placeholder="Navigation, 3D-Ziel, Spiel oder Effekt suchen …" autocomplete="off" spellcheck="false" aria-label="Befehl suchen">
+          <kbd>ESC</kbd>
+        </div>
+        <h2 id="cmd-title" class="sr-only">Schnellnavigation</h2>
+        <div class="cmd-list" id="cmd-list" role="listbox"></div>
+        <div class="cmd-footer">
+          <span><kbd>↑</kbd> <kbd>↓</kbd> Wählen</span>
+          <span><kbd>↵</kbd> Ausführen</span>
+          <span class="cmd-brand">ORBITAL OS · STATIC</span>
+        </div>
+      </div>
+    </div>
+
     <div class="page-shell">
-      <header class="topbar">
-        <a class="wordmark" href="#" aria-label="Orbital – zum Anfang">
+      <header class="topbar" id="topbar">
+        <a class="wordmark" href="#top" aria-label="Orbital – zum Anfang">
           <span class="brand-mark" aria-hidden="true"><span></span></span>
           <span>orbital<span class="wordmark-dot">.</span></span>
+          <span class="wordmark-tag">OBS v2</span>
         </a>
+
         <nav class="site-nav" aria-label="Hauptnavigation">
-          <a href="#atlas">Kosmischer Atlas</a>
-          <a href="#lab">Gravitationslabor</a>
-          <a href="#quiz">Wissenscheck</a>
+          <a href="#scale">Maßstab</a>
+          <a href="#atlas">Atlas</a>
+          <a href="#lab">Schwarzes Loch</a>
+          <a href="#orrery">Sonnensystem</a>
+          <a href="#game" class="nav-highlight">Slingshot-Spiel</a>
+          <a href="#quiz">Quiz</a>
         </nav>
-        <span class="topbar-meta"><site-status mode="online"></site-status></span>
+
+        <div class="topbar-controls">
+          <button class="icon-chip" id="cmd-trigger" type="button" title="Schnellbefehle (Strg+K)" aria-label="Schnellbefehle öffnen">
+            <span aria-hidden="true">⌘</span>
+            <kbd>K</kbd>
+          </button>
+          <button class="icon-chip audio-chip" id="audio-toggle" type="button" aria-pressed="false" title="Kosmischen Web-Audio-Sound umschalten">
+            <span class="audio-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span id="audio-label">TON AUS</span>
+          </button>
+          <site-status mode="online"></site-status>
+        </div>
       </header>
 
-      <main>
+      <main id="top">
+        <!-- ================= HERO: 3D WEBGL OBSERVATORY ================= -->
         <section class="hero" aria-labelledby="hero-title">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="eyebrow-line"></span> EINE INTERAKTIVE REISE DURCH DEN KOSMOS</p>
-            <h1 id="hero-title">Das Universum.<br><span>Zum Erkunden.</span></h1>
-            <p class="hero-description">Von Ozeanen unter fremdem Eis bis zu schwarzen Löchern, die Raum und Zeit verbiegen. Entdecke die Ideen hinter den erstaunlichsten Orten im All.</p>
+            <p class="eyebrow"><span class="eyebrow-line"></span> LIVE-OBSERVATORIUM · 100% STATISCHES WEB</p>
+            <h1 id="hero-title">
+              Das Universum.<br>
+              <span class="gradient-text">Zum Anfassen.</span>
+            </h1>
+            <p class="hero-description">
+              Echtzeit-WebGL-Shader, prozedurale Planetenwelten, Raumzeit-Krümmung,
+              ein lebendes Sonnensystem und ein physikbasiertes Schwerkraft-Spiel —
+              alles ohne Backend, direkt in deinem Browser berechnet.
+            </p>
             <div class="hero-actions">
-              <a class="explore-button" href="#atlas">
-                <span>Reise beginnen</span><span class="button-arrow" aria-hidden="true">↓</span>
+              <a class="btn-primary" href="#game">
+                <span>Slingshot spielen</span>
+                <span class="btn-arrow" aria-hidden="true">↗</span>
               </a>
-              <span class="action-note">SCROLLEN · HOVER · ENTDECKEN</span>
+              <a class="btn-ghost" href="#scale">
+                <span>Reise starten</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+              <button class="btn-warp" id="hero-warp-btn" type="button">
+                <span class="warp-ring" aria-hidden="true"></span>
+                <span>Warp-Sprung</span>
+              </button>
             </div>
-            <div class="hero-meta">
-              <span><span class="live-dot"></span> 4 ZIELE IM ATLAS</span>
-              <span>CA. 5 MINUTEN</span>
+            <div class="hero-stats-strip">
+              <div class="hero-stat"><strong>41</strong><span>GRÖSSENORDNUNGEN</span></div>
+              <div class="hero-stat"><strong>8</strong><span>SPIEL-SEKTOREN</span></div>
+              <div class="hero-stat"><strong>0</strong><span>SERVER-APIS</span></div>
+              <div class="hero-stat"><strong>GLSL</strong><span>ECHTZEIT-SHADER</span></div>
             </div>
           </div>
 
-          <div class="visual" id="visual" aria-label="Interaktive 3D-Ansicht eines Planeten. Mit der Maus bewegen und ziehen.">
+          <div class="hero-stage" id="visual" aria-label="Interaktive 3D-Szene. Ziehen zum Drehen, Shift+Scrollen zum Zoomen.">
             <canvas id="universe" aria-hidden="true"></canvas>
-            <div class="visual-vignette" aria-hidden="true"></div>
-            <div class="visual-label label-top"><span class="label-cross">✳</span> ORBITAL OBSERVATORY / 01</div>
-            <div class="visual-label label-bottom"><span class="label-rule"></span> ZIEHEN ZUM DREHEN</div>
-            <div class="coordinate coordinate-top">UNBEKANNTER<br>SEKTOR 00.001</div>
-            <div class="coordinate coordinate-bottom">OBJEKT <span>ERDE?</span></div>
-            <div class="visual-tooltip" id="visual-tooltip" role="status" hidden></div>
-            <span class="orbit-index index-one">HOVER</span>
-            <span class="orbit-index index-two">DRAG</span>
-          </div>
-        </section>
+            <div class="stage-vignette" aria-hidden="true"></div>
+            <div class="stage-reticle" aria-hidden="true"></div>
 
-        <section class="cosmic-facts" aria-label="Kosmische Maßstäbe">
-          <div class="cosmic-fact"><span class="fact-number">13,8<span> Mrd.</span></span><span class="fact-caption">JAHRE UNIVERSUM</span></div>
-          <div class="cosmic-fact"><span class="fact-number">93<span> Mrd. Lj</span></span><span class="fact-caption">DURCHMESSER DES BEOBACHTBAREN UNIVERSUMS</span></div>
-          <div class="cosmic-fact"><span class="fact-number">380.000</span><span class="fact-caption">JAHRE BIS LICHT FREI REISEN KONNTE</span></div>
-          <div class="facts-aside">WISST DU,<br>WAS DAS BEDEUTET?</div>
-        </section>
-
-        <section class="atlas-section section-block" id="atlas" aria-labelledby="atlas-title">
-          <div class="section-heading reveal">
-            <p class="eyebrow"><span class="eyebrow-line"></span> 01 / KOSMISCHER ATLAS</p>
-            <h2 id="atlas-title">Vier Orte.<br><span>Unendlich viele Fragen.</span></h2>
-            <p>Fahre über ein Ziel oder wähle es aus. Jedes davon erzählt etwas Grundlegendes darüber, wie unser Universum funktioniert.</p>
-          </div>
-
-          <div class="atlas-layout reveal">
-            <div class="atlas-menu" role="group" aria-label="Lernziel auswählen">
-              <button class="target-button is-active" type="button" data-target="europa" aria-pressed="true">
-                <span class="target-number">01</span><span class="target-label"><strong>Europa</strong><small>OZEANMOND</small></span><span class="target-arrow" aria-hidden="true">↗</span>
-              </button>
-              <button class="target-button" type="button" data-target="pulsar" aria-pressed="false">
-                <span class="target-number">02</span><span class="target-label"><strong>Pulsar</strong><small>STERNENLEICHE</small></span><span class="target-arrow" aria-hidden="true">↗</span>
-              </button>
-              <button class="target-button" type="button" data-target="sagittarius" aria-pressed="false">
-                <span class="target-number">03</span><span class="target-label"><strong>Sagittarius A*</strong><small>GALAKTISCHES ZENTRUM</small></span><span class="target-arrow" aria-hidden="true">↗</span>
-              </button>
-              <button class="target-button" type="button" data-target="background" aria-pressed="false">
-                <span class="target-number">04</span><span class="target-label"><strong>Kosmischer Nachhall</strong><small>MIKROWELLEN-HINTERGRUND</small></span><span class="target-arrow" aria-hidden="true">↗</span>
-              </button>
-              <p class="menu-hint"><span class="hint-cursor">↖</span> HOVER ODER AUSWÄHLEN</p>
+            <div class="hud hud-top-left">
+              <span class="hud-dot"></span>
+              <span>ORBITAL OBSERVATORY / LIVE</span>
+              <span class="hud-sep">·</span>
+              <span id="hero-fps">60 FPS</span>
             </div>
 
-            <article class="atlas-card" aria-live="polite">
-              <div class="atlas-card-top">
-                <span id="atlas-category">JUPITERMOND · OZEANWELT</span>
-                <span class="atlas-counter" id="atlas-counter">01 / 04</span>
+            <div class="hud hud-top-right">
+              <div class="hud-kv"><span>SEKTOR</span><strong id="hero-sector">JUPITER / E-04</strong></div>
+              <div class="hud-kv"><span>DISTANZ</span><strong id="hero-distance">628 Mio. km</strong></div>
+            </div>
+
+            <div class="hud hud-bottom-left">
+              <div class="hero-switcher" role="group" aria-label="3D-Objekt wechseln">
+                <button type="button" class="switcher-pill is-active" data-hero-target="europa">Europa</button>
+                <button type="button" class="switcher-pill" data-hero-target="earth">Erde</button>
+                <button type="button" class="switcher-pill" data-hero-target="pulsar">Pulsar</button>
+                <button type="button" class="switcher-pill" data-hero-target="sagittarius">Sgr A*</button>
+                <button type="button" class="switcher-pill" data-hero-target="background">CMB</button>
               </div>
-              <div class="artifact-visual" id="artifact-visual" data-look="europa" aria-hidden="true">
-                <div class="art-orbit orbit-a"></div>
-                <div class="art-orbit orbit-b"></div>
-                <div class="art-world"></div>
-                <span class="art-star star-a"></span><span class="art-star star-b"></span><span class="art-star star-c"></span>
-                <span class="art-scanline"></span>
-                <span class="art-coordinate">FIELD STUDY<br><b id="art-id">E-04</b></span>
+            </div>
+
+            <div class="hud hud-bottom-right">
+              <div class="stage-zoom-controls">
+                <button type="button" id="hero-zoom-out" title="Herauszoomen" aria-label="Herauszoomen">−</button>
+                <button type="button" id="hero-reset" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">↺</button>
+                <button type="button" id="hero-zoom-in" title="Hineinzoomen" aria-label="Hineinzoomen">+</button>
               </div>
-              <div class="atlas-card-content">
-                <h3 id="atlas-heading">Eine Welt aus Eis.<br>Und darunter: ein Ozean.</h3>
-                <p id="atlas-description">Unter Europas gefrorener Kruste könnte sich ein globaler Salzwasserozean verbergen — einer der spannendsten Orte bei der Suche nach Leben außerhalb der Erde.</p>
-                <div class="atlas-stats">
-                  <div><span class="stat-label" id="atlas-stat-one-label">UMLAUF UM JUPITER</span><strong id="atlas-stat-one">3,55 Tage</strong></div>
-                  <div><span class="stat-label" id="atlas-stat-two-label">EISKRUSTE</span><strong id="atlas-stat-two">einige Kilometer</strong></div>
+              <span class="hud-hint">ZIEHEN · DREHEN · KLICKEN</span>
+            </div>
+
+            <div class="visual-tooltip" id="visual-tooltip" role="status" hidden></div>
+          </div>
+        </section>
+
+        <!-- Cosmic Key Metrics Ticker -->
+        <section class="cosmic-metrics" aria-label="Kosmische Eckdaten">
+          <div class="metric-card reveal">
+            <span class="metric-label">ALTER DES KOSMOS</span>
+            <strong class="metric-value" data-count="13.8" data-decimals="1" data-suffix=" Mrd. J.">13,8 Mrd. J.</strong>
+            <span class="metric-sub">seit dem Urknall</span>
+          </div>
+          <div class="metric-card reveal">
+            <span class="metric-label">BEOBACHTBARER DURCHMESSER</span>
+            <strong class="metric-value" data-count="93" data-decimals="0" data-suffix=" Mrd. Lj">93 Mrd. Lj</strong>
+            <span class="metric-sub">inkl. Raumexpansion</span>
+          </div>
+          <div class="metric-card reveal">
+            <span class="metric-label">GALAXIEN (SCHÄTZUNG)</span>
+            <strong class="metric-value" data-count="2" data-decimals="0" data-suffix=" Billionen">2 Billionen</strong>
+            <span class="metric-sub">jeweils Mrd. Sterne</span>
+          </div>
+          <div class="metric-card reveal">
+            <span class="metric-label">LICHTGESCHWINDIGKEIT c</span>
+            <strong class="metric-value" data-count="299792" data-decimals="0" data-suffix=" km/s">299.792 km/s</strong>
+            <span class="metric-sub">≈ 7,5× um die Erde/s</span>
+          </div>
+        </section>
+
+        <!-- ================= 01 / COSMIC SCALE EXPLORER ================= -->
+        <section class="section-block scale-section" id="scale" aria-labelledby="scale-title">
+          <div class="section-head reveal">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> 01 / INTERAKTIVER MASSSTAB</p>
+              <h2 id="scale-title">Vom Proton bis an den<br><span>Rand des Sichtbaren.</span></h2>
+            </div>
+            <p class="section-desc">
+              Ziehe den logarithmischen Regler durch <strong>41 Größenordnungen</strong>.
+              Jeder Schritt nach rechts verzehnfacht die Welt um dich herum.
+            </p>
+          </div>
+
+          <div class="scale-console glass-panel reveal">
+            <div class="scale-canvas-wrap">
+              <canvas id="scale-canvas" aria-label="Logarithmische Maßstabs-Visualisierung"></canvas>
+              <div class="scale-overlay-top">
+                <span class="mono-badge" id="scale-exponent">10⁷ m</span>
+                <span class="mono-badge accent" id="scale-category">PLANET</span>
+              </div>
+              <div class="scale-overlay-bottom">
+                <span id="scale-light-time">Lichtzeit: 0,04 Sekunden</span>
+                <span id="scale-hint">Scrollen oder Regler bewegen</span>
+              </div>
+            </div>
+
+            <div class="scale-info">
+              <div class="scale-readout">
+                <span class="micro-label">AKTUELLES OBJEKT</span>
+                <h3 id="scale-name">Erde</h3>
+                <p class="scale-size" id="scale-size">12.742 km Durchmesser</p>
+                <p class="scale-description" id="scale-description">
+                  Unsere Heimatwelt: eine winzige blaue Oase in einem gigantischen Ozean aus Vakuum und Strahlung.
+                </p>
+              </div>
+
+              <div class="scale-slider-box">
+                <div class="scale-slider-head">
+                  <span class="micro-label">LOGARITHMISCHER ZOOM</span>
+                  <span class="mono-value" id="scale-order-label">10^7,1 m</span>
                 </div>
-                <div class="deep-note"><span class="deep-note-icon">↳</span><p id="atlas-deep-note">Europa ist durch eine Bahnresonanz mit Io und Ganymed ständigem Gezeitenzug ausgesetzt. Das Kneten im Inneren könnte genug Wärme erzeugen, um den Ozean flüssig zu halten.</p></div>
+                <input id="scale-slider" type="range" min="-15" max="26.95" step="0.02" value="7.1" aria-label="Größenordnung in Metern (logarithmisch)">
+                <div class="scale-range-marks">
+                  <span>Proton<br>10⁻¹⁵ m</span>
+                  <span>Mensch<br>10⁰ m</span>
+                  <span>Sonne<br>10⁹ m</span>
+                  <span>Milchstraße<br>10²¹ m</span>
+                  <span>Universum<br>10²⁷ m</span>
+                </div>
+              </div>
+
+              <div class="scale-presets" role="group" aria-label="Schnellsprünge">
+                <button type="button" data-scale="-15">Proton</button>
+                <button type="button" data-scale="-8.7">DNA</button>
+                <button type="button" data-scale="0.25">Mensch</button>
+                <button type="button" data-scale="7.1" class="is-active">Erde</button>
+                <button type="button" data-scale="9.14">Sonne</button>
+                <button type="button" data-scale="12.95">Sonnensystem</button>
+                <button type="button" data-scale="21">Milchstraße</button>
+                <button type="button" data-scale="26.94">Universum</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 02 / COSMIC ATLAS ================= -->
+        <section class="section-block atlas-section" id="atlas" aria-labelledby="atlas-title">
+          <div class="section-head reveal">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> 02 / KOSMISCHER ATLAS</p>
+              <h2 id="atlas-title">Sechs Wunder.<br><span>Synchron in 2D &amp; 3D.</span></h2>
+            </div>
+            <p class="section-desc">
+              Jeder Ort besitzt eine eigene prozedurale Live-Simulation. Klicke auf ein Ziel,
+              um seine Physik zu vergleichen — oder synchronisiere es direkt mit dem 3D-Observatorium oben.
+            </p>
+          </div>
+
+          <div class="atlas-grid reveal">
+            <div class="atlas-list" id="atlas-list" role="group" aria-label="Kosmisches Ziel wählen"></div>
+
+            <article class="atlas-detail glass-panel" aria-live="polite">
+              <div class="atlas-detail-visual">
+                <canvas id="atlas-canvas" aria-hidden="true"></canvas>
+                <div class="atlas-badge-top">
+                  <span id="atlas-category">JUPITERMOND · OZEANWELT</span>
+                  <span class="atlas-id-pill" id="atlas-id">E-04</span>
+                </div>
+                <button type="button" class="atlas-sync-btn" id="atlas-sync-btn">
+                  <span>Im 3D-Observatorium zeigen</span>
+                  <span aria-hidden="true">↑</span>
+                </button>
+              </div>
+
+              <div class="atlas-detail-body" id="atlas-detail-body">
+                <div class="atlas-title-row">
+                  <span class="atlas-counter" id="atlas-counter">01 / 06</span>
+                  <h3 id="atlas-heading">Eine Welt aus Eis.<br>Darunter: ein Ozean.</h3>
+                </div>
+                <p id="atlas-description"></p>
+
+                <div class="atlas-stats-grid" id="atlas-stats-grid"></div>
+
+                <div class="atlas-bars" id="atlas-bars" aria-label="Physikalische Kennzahlen"></div>
+
+                <div class="atlas-note">
+                  <span class="note-arrow" aria-hidden="true">↳</span>
+                  <p id="atlas-deep-note"></p>
+                </div>
               </div>
             </article>
           </div>
         </section>
 
-        <section class="lab-section section-block" id="lab" aria-labelledby="lab-title">
-          <div class="lab-copy reveal">
-            <p class="eyebrow"><span class="eyebrow-line"></span> 02 / GRAVITATIONSLABOR</p>
-            <h2 id="lab-title">Wie groß ist<br><span>ein schwarzes Loch?</span></h2>
-            <p>Die Masse bestimmt den Radius des Ereignishorizonts. Bewege den Regler: Du kannst von einem Sternrest bis zu einem galaktischen Giganten reisen.</p>
-            <label class="mass-label" for="mass-slider">MASSE DES SCHWARZEN LOCHS <span id="mass-value">4,3 Mio. M☉</span></label>
-            <input id="mass-slider" type="range" min="0" max="9" step="0.001" value="6.633468" aria-label="Masse des schwarzen Lochs in Sonnenmassen">
-            <div class="range-ends"><span>1 SONNENMASSE</span><span>1 MRD. SONNENMASSEN</span></div>
-            <div class="equation"><span>FORMEL</span><code>r<sub>s</sub> = 2GM / c²</code><span>≈ 2,95 km × (M / M☉)</span></div>
-          </div>
-          <div class="lab-display reveal">
-            <div class="lab-display-top"><span>EREIGNISHORIZONT</span><span id="hole-kind">SAGITTARIUS A*</span></div>
-            <div class="blackhole-stage" id="blackhole-stage" aria-label="Visualisierte Größe des Ereignishorizonts">
-              <div class="lens-halo"></div>
-              <div class="accretion-disk"></div>
-              <div class="blackhole" id="blackhole"></div>
-              <span class="stage-orbit orbit-one"></span><span class="stage-orbit orbit-two"></span>
-              <span class="stage-label label-rs">r<sub>s</sub></span>
-              <span class="stage-label label-photon">PHOTONENSPHÄRE · 1,5 r<sub>s</sub></span>
-              <span class="stage-star star-left"></span><span class="stage-star star-right"></span>
+        <!-- ================= 03 / BLACK HOLE GRAVITY LAB ================= -->
+        <section class="section-block lab-section" id="lab" aria-labelledby="lab-title">
+          <div class="section-head reveal">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> 03 / GRAVITATIONSLABOR</p>
+              <h2 id="lab-title">Wie extrem ist<br><span>Raumzeit wirklich?</span></h2>
             </div>
-            <div class="radius-readout"><span>RADIUS DES EREIGNISHORIZONTS</span><strong id="radius-value">12,7 Mio. km</strong></div>
-            <p class="lab-caption">Das Bild ist nicht maßstabsgetreu: Die Animation komprimiert den Größenbereich logarithmisch, damit du die Entwicklung sehen kannst.</p>
+            <p class="section-desc">
+              Experimentiere mit Masse von einem Sternrest bis zum Rekordhalter <strong>TON 618</strong>.
+              Beobachte Gravitationslinsen, Raumzeit-Krümmung und echte Zeitdilatation in Echtzeit.
+            </p>
           </div>
-          <p class="lab-footnote reveal"><strong>Ein wichtiger Unterschied:</strong> Der Ereignishorizont ist keine feste Oberfläche. Er markiert die Grenze, hinter der selbst Licht nicht mehr nach außen gelangen kann. Die Rechnung nimmt ein nichtrotierendes, ungeladenes Loch an.</p>
-        </section>
 
-        <section class="quiz-section section-block" id="quiz" aria-labelledby="quiz-title">
-          <div class="quiz-intro reveal">
-            <p class="eyebrow"><span class="eyebrow-line"></span> 03 / WISSENSCHECK</p>
-            <h2 id="quiz-title">Drei Fragen.<br><span>Kein Teleskop nötig.</span></h2>
-            <p>Prüfe deine Intuition. Die Antworten sind manchmal seltsamer als Science-Fiction.</p>
-            <div class="quiz-score-mark"><span id="quiz-score-large">00</span><small>PUNKTE<br>BISHER</small></div>
-          </div>
-          <div class="quiz-card reveal">
-            <div class="quiz-card-top"><span id="quiz-step">FRAGE 01 / 03</span><span id="quiz-score">0 RICHTIG</span></div>
-            <div class="quiz-progress"><span id="quiz-progress-fill"></span></div>
-            <h3 id="quiz-question">Wenn die Sonne plötzlich durch ein schwarzes Loch gleicher Masse ersetzt würde: Was geschieht mit der Erde?</h3>
-            <div class="quiz-options" id="quiz-options" role="group" aria-label="Antwort auswählen">
-              <button class="quiz-option" type="button" data-answer="0"><span>A</span><span>Sie würde sofort hineingezogen.</span></button>
-              <button class="quiz-option" type="button" data-answer="1"><span>B</span><span>Sie bliebe zunächst fast auf derselben Umlaufbahn.</span></button>
-              <button class="quiz-option" type="button" data-answer="2"><span>C</span><span>Sie würde aus dem Sonnensystem geschleudert.</span></button>
+          <div class="lab-grid reveal">
+            <div class="lab-controls glass-panel">
+              <div class="lab-mode-tabs" role="tablist" aria-label="Darstellungsmodus">
+                <button type="button" role="tab" class="tab-btn is-active" data-bh-mode="lensing" aria-selected="true">Gravitationslinse</button>
+                <button type="button" role="tab" class="tab-btn" data-bh-mode="grid" aria-selected="false">Raumzeit-Gitter</button>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="mass-slider">MASSE DES SCHWARZEN LOCHS</label>
+                  <span class="mono-accent" id="mass-value">4,3 Mio. M☉</span>
+                </div>
+                <input id="mass-slider" type="range" min="0" max="10.82" step="0.01" value="6.633">
+                <div class="range-ends"><span>1 M☉</span><span>66 Mrd. M☉</span></div>
+              </div>
+
+              <div class="bh-presets" role="group" aria-label="Bekannte schwarze Löcher">
+                <button type="button" data-mass="1.32">Cygnus X-1</button>
+                <button type="button" data-mass="6.633" class="is-active">Sgr A*</button>
+                <button type="button" data-mass="9.81">M87*</button>
+                <button type="button" data-mass="10.82">TON 618</button>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label">
+                  <label for="orbit-dist-slider">ENTFERNUNG DEINER SONDE (IN r<sub>s</sub>)</label>
+                  <span class="mono-accent" id="orbit-dist-value">3,0 r<sub>s</sub></span>
+                </div>
+                <input id="orbit-dist-slider" type="range" min="1.05" max="12" step="0.05" value="3.0">
+                <div class="range-ends"><span>1,05 r<sub>s</sub> (extrem)</span><span>12 r<sub>s</sub> (ruhig)</span></div>
+              </div>
+
+              <div class="time-dilation-box">
+                <div class="clock-item">
+                  <span class="clock-label">ERDUHR (FERN)</span>
+                  <div class="clock-face">
+                    <span class="clock-hand" id="clock-earth"></span>
+                  </div>
+                  <strong id="clock-earth-val">1,00×</strong>
+                </div>
+                <div class="clock-divider">→</div>
+                <div class="clock-item">
+                  <span class="clock-label">SONDENUHR</span>
+                  <div class="clock-face near">
+                    <span class="clock-hand" id="clock-near"></span>
+                  </div>
+                  <strong id="clock-near-val">0,82×</strong>
+                </div>
+              </div>
+
+              <div class="equation-card">
+                <code>r<sub>s</sub> = 2GM / c²</code>
+                <code>Δt' = Δt · √(1 − r<sub>s</sub>/r)</code>
+              </div>
             </div>
-            <div class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite"></div>
-            <button class="quiz-next" id="quiz-next" type="button" hidden>WEITER <span aria-hidden="true">→</span></button>
+
+            <div class="lab-stage glass-panel">
+              <div class="lab-stage-top">
+                <span class="mono-badge" id="hole-kind">SAGITTARIUS A*</span>
+                <span class="mono-badge subtle" id="bh-comparison">~18× Sonnenradius</span>
+              </div>
+              <div class="bh-canvas-wrap">
+                <canvas id="bh-canvas" aria-label="Interaktive Simulation eines schwarzen Lochs"></canvas>
+              </div>
+              <div class="lab-metrics">
+                <div>
+                  <span class="micro-label">EREIGNISHORIZONT r<sub>s</sub></span>
+                  <strong id="radius-value">12,7 Mio. km</strong>
+                </div>
+                <div>
+                  <span class="micro-label">PHOTONENSPHÄRE</span>
+                  <strong id="photon-value">19,0 Mio. km</strong>
+                </div>
+                <div>
+                  <span class="micro-label">FLUCHTGESCHWINDIGKEIT</span>
+                  <strong id="escape-value">299.792 km/s (c)</strong>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <section class="deep-section section-block" id="deep-dive" aria-labelledby="deep-title">
-          <div class="deep-heading reveal">
-            <p class="eyebrow"><span class="eyebrow-line"></span> 04 / EINE EBENE TIEFER</p>
-            <h2 id="deep-title">Das Seltsame ist<br><span>oft das Wahre.</span></h2>
-            <p>Klappe ein Thema auf. Hier wird es ein wenig anspruchsvoller — aber nicht weniger faszinierend.</p>
+        <!-- ================= 04 / LIVE SOLAR SYSTEM ORRERY ================= -->
+        <section class="section-block orrery-section" id="orrery" aria-labelledby="orrery-title">
+          <div class="section-head reveal">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> 04 / LIVE-SONNENSYSTEM</p>
+              <h2 id="orrery-title">Acht Welten.<br><span>Ein Kepler-Uhrwerk.</span></h2>
+            </div>
+            <p class="section-desc">
+              Berechnet nach Keplers 3. Gesetz inklusive Asteroidengürtel und Halleyschem Kometen.
+              Klicke einen Planeten an, um ihn zu verfolgen und seine echten Bahndaten zu sehen.
+            </p>
           </div>
-          <div class="deep-list reveal">
-            <details class="deep-item">
-              <summary><span class="deep-index">01</span><span class="deep-question">Was sehen wir, wenn wir weit hinausschauen?</span><span class="deep-mark">+</span></summary>
-              <div class="deep-answer"><p>Wir sehen auch zurück in die Zeit. Licht braucht Zeit bis zu uns: Eine Galaxie in zehn Milliarden Lichtjahren Entfernung zeigen wir so, wie sie vor ungefähr zehn Milliarden Jahren war. Die kosmische Expansion macht die genaue Beziehung zwischen Entfernung und Rückblickzeit allerdings komplexer als eine einfache Division.</p><span>STICHWORT <b>LICHTLAUFZEIT</b></span></div>
-            </details>
-            <details class="deep-item">
-              <summary><span class="deep-index">02</span><span class="deep-question">Dunkle Materie: unsichtbar, aber messbar?</span><span class="deep-mark">+</span></summary>
-              <div class="deep-answer"><p>Galaxien rotieren so, als wäre mehr Masse vorhanden, als wir als Sterne und Gas sehen. Auch Gravitationslinsen verraten zusätzliche Schwerkraft. Dunkle Materie ist der Name für diese Hinweise — was genau sie ist, wissen wir noch nicht; ein Teilchen wurde bisher nicht eindeutig nachgewiesen.</p><span>STICHWORT <b>GRAVITATIONSLINSEN</b></span></div>
-            </details>
-            <details class="deep-item">
-              <summary><span class="deep-index">03</span><span class="deep-question">Warum steht das Webb-Teleskop so weit draußen?</span><span class="deep-mark">+</span></summary>
-              <div class="deep-answer"><p>Das James-Webb-Weltraumteleskop umkreist die Sonne nahe dem Lagrange-Punkt L₂, etwa 1,5 Millionen Kilometer von der Erde entfernt. Erde und Sonne bleiben dabei ungefähr auf derselben Seite des Teleskops. Ein mehrschichtiger Sonnenschutz hält seine Instrumente kalt genug für Infrarotbeobachtungen.</p><span>STICHWORT <b>LAGRANGE-PUNKT L₂</b></span></div>
-            </details>
+
+          <div class="orrery-shell glass-panel reveal">
+            <div class="orrery-canvas-wrap">
+              <canvas id="orrery-canvas" aria-label="Interaktives Sonnensystem-Orrery"></canvas>
+              <div class="orrery-hud-top">
+                <span class="mono-badge" id="orrery-date">DATUM · 2026</span>
+                <div class="orrery-speed-pills" role="group" aria-label="Simulationsgeschwindigkeit">
+                  <button type="button" data-speed="-5">−5×</button>
+                  <button type="button" data-speed="0">Pause</button>
+                  <button type="button" data-speed="1" class="is-active">1×</button>
+                  <button type="button" data-speed="5">5×</button>
+                  <button type="button" data-speed="15">15×</button>
+                </div>
+              </div>
+              <div class="orrery-hud-bottom">
+                <label class="inline-slider">
+                  <span>NEIGUNG</span>
+                  <input id="orrery-tilt" type="range" min="0.28" max="1" step="0.01" value="0.56">
+                </label>
+                <label class="toggle-pill">
+                  <input id="orrery-habitable" type="checkbox" checked>
+                  <span>Habitable Zone</span>
+                </label>
+                <label class="toggle-pill">
+                  <input id="orrery-labels" type="checkbox" checked>
+                  <span>Namen</span>
+                </label>
+              </div>
+            </div>
+
+            <aside class="orrery-inspector">
+              <span class="micro-label">PLANETEN-INSPEKTOR</span>
+              <div class="inspector-header">
+                <span class="planet-swatch" id="orrery-swatch"></span>
+                <div>
+                  <h3 id="orrery-name">Erde</h3>
+                  <span class="inspector-type" id="orrery-type">Gesteinsplanet</span>
+                </div>
+              </div>
+              <p id="orrery-fact"></p>
+              <div class="inspector-stats" id="orrery-stats"></div>
+              <div class="orrery-planet-chips" id="orrery-chips" role="group" aria-label="Planet auswählen"></div>
+            </aside>
           </div>
         </section>
 
+        <!-- ================= 05 / SLINGSHOT ORBITAL GAME ================= -->
+        <section class="section-block game-section" id="game" aria-labelledby="game-title">
+          <div class="section-head reveal">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> 05 / INTERAKTIVES SPIEL</p>
+              <h2 id="game-title">SLINGSHOT.<br><span>Nutze die Schwerkraft.</span></h2>
+            </div>
+            <p class="section-desc">
+              Ziehe deine Raumsonde wie eine Steinschleuder auf, berechne die Bahn um Planeten und schwarze Löcher,
+              sammle <strong>Energie-Sterne</strong> ein und triff das <strong>Wurmloch-Portal</strong>.
+            </p>
+          </div>
+
+          <div class="game-shell glass-panel reveal">
+            <div class="game-topbar">
+              <div class="game-sector-select">
+                <button type="button" class="game-mini-btn" id="game-prev" title="Vorheriger Sektor" aria-label="Vorheriger Sektor">‹</button>
+                <div class="game-sector-info">
+                  <span class="micro-label">SEKTOR <b id="game-sector-num">01 / 08</b></span>
+                  <strong id="game-sector-name">Erster Orbit</strong>
+                </div>
+                <button type="button" class="game-mini-btn" id="game-next" title="Nächster Sektor" aria-label="Nächster Sektor">›</button>
+              </div>
+
+              <div class="game-hud-metrics">
+                <div class="game-metric"><span>STERNE</span><strong id="game-stars">☆ ☆ ☆</strong></div>
+                <div class="game-metric"><span>VERSUCHE</span><strong id="game-shots">0</strong></div>
+                <div class="game-metric"><span>PUNKTE</span><strong id="game-score">0</strong></div>
+                <div class="game-metric"><span>REKORD</span><strong id="game-best">0</strong></div>
+              </div>
+
+              <div class="game-actions">
+                <button type="button" class="game-mini-btn wide" id="game-field-toggle" aria-pressed="true" title="Gravitationsfeld anzeigen">Feld</button>
+                <button type="button" class="game-mini-btn wide" id="game-restart" title="Sektor neu starten (R)">↺ Reset</button>
+              </div>
+            </div>
+
+            <div class="game-canvas-wrap">
+              <canvas id="game-canvas" aria-label="Slingshot Orbital-Physikspiel"></canvas>
+              <div class="game-banner" id="game-banner" hidden>
+                <span class="banner-tag" id="banner-tag">MISSION ERFÜLLT</span>
+                <h3 id="banner-title">Sektor abgeschlossen!</h3>
+                <p id="banner-desc"></p>
+                <div class="banner-stars" id="banner-stars"></div>
+                <div class="banner-actions">
+                  <button type="button" class="btn-ghost" id="banner-retry">Nochmal</button>
+                  <button type="button" class="btn-primary" id="banner-next">Nächster Sektor →</button>
+                </div>
+              </div>
+              <div class="game-status-toast" id="game-toast" hidden></div>
+              <div class="game-boost-hint" id="game-boost-hint" hidden>
+                <span>IMPULS BEREIT · <kbd>LEERTASTE</kbd> ODER KLICK</span>
+              </div>
+            </div>
+
+            <div class="game-footer">
+              <div class="game-sector-dots" id="game-sector-dots" aria-label="Sektor-Übersicht"></div>
+              <span class="game-tip" id="game-tip">Tipp: Ziehe nach hinten, um Richtung &amp; Schub zu wählen.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 06 / COSMIC QUIZ ================= -->
+        <section class="section-block quiz-section" id="quiz" aria-labelledby="quiz-title">
+          <div class="quiz-layout reveal">
+            <div class="quiz-intro">
+              <p class="eyebrow"><span class="eyebrow-line"></span> 06 / WISSENSCHECK</p>
+              <h2 id="quiz-title">Sieben Fragen.<br><span>Reine Intuition.</span></h2>
+              <p>Manche Antworten der Astrophysik klingen verrückter als Science-Fiction. Wie viele knackst du am Stück?</p>
+
+              <div class="quiz-score-cards">
+                <div class="score-tile">
+                  <span class="micro-label">PUNKTE</span>
+                  <strong id="quiz-score-large">00</strong>
+                </div>
+                <div class="score-tile">
+                  <span class="micro-label">SERIE</span>
+                  <strong id="quiz-streak">0×</strong>
+                </div>
+                <div class="score-tile wide">
+                  <span class="micro-label">RANG</span>
+                  <strong id="quiz-rank">Sternen-Lehrling</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="quiz-card glass-panel">
+              <canvas id="quiz-confetti" class="quiz-confetti" aria-hidden="true"></canvas>
+              <div class="quiz-card-top">
+                <span id="quiz-step">FRAGE 01 / 07</span>
+                <span class="mono-badge subtle" id="quiz-difficulty">EINSTIEG</span>
+              </div>
+              <div class="quiz-progress"><span id="quiz-progress-fill"></span></div>
+              <h3 id="quiz-question"></h3>
+              <div class="quiz-options" id="quiz-options" role="group" aria-label="Antwort wählen"></div>
+              <div class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite"></div>
+              <button class="btn-primary quiz-next-btn" id="quiz-next" type="button" hidden>
+                <span>Nächste Frage</span><span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 07 / DEEP DIVE ================= -->
+        <section class="section-block deep-section" id="deep-dive" aria-labelledby="deep-title">
+          <div class="deep-layout reveal">
+            <div class="deep-head">
+              <p class="eyebrow"><span class="eyebrow-line"></span> 07 / EINE EBENE TIEFER</p>
+              <h2 id="deep-title">Wo Intuition<br><span>an Grenzen stößt.</span></h2>
+              <p>Fünf Gedankenexperimente, die selbst Physiker nachts wachhalten.</p>
+            </div>
+            <div class="deep-list">
+              <details class="deep-item glass-panel">
+                <summary><span class="deep-idx">01</span><span>Warum sehen wir beim Blick in den Himmel in die Vergangenheit?</span><span class="deep-plus">+</span></summary>
+                <div class="deep-body">
+                  <p>Licht ist extrem schnell — aber nicht unendlich schnell. Wenn du den Andromedanebel siehst, blickst du 2,5 Millionen Jahre zurück. Das James-Webb-Teleskop fängt Photonen auf, die über 13 Milliarden Jahre unterwegs waren. Weil sich der Raum selbst ausdehnt, liegen diese Galaxien heute sogar deutlich weiter entfernt als die reine Lichtlaufzeit vermuten lässt.</p>
+                  <span class="mono-badge subtle">LICHTLAUFZEIT &amp; EXPANSION</span>
+                </div>
+              </details>
+              <details class="deep-item glass-panel">
+                <summary><span class="deep-idx">02</span><span>Dunkle Materie: 85 % der Masse sind unsichtbar</span><span class="deep-plus">+</span></summary>
+                <div class="deep-body">
+                  <p>Spiralgalaxien drehen sich so schnell, dass sie eigentlich auseinanderfliegen müssten — würde nicht eine unsichtbare Gravitationsquelle sie zusammenhalten. Auch verbogenes Licht (Gravitationslinsen) verrät sie. Was Dunkle Materie ist, bleibt eines der größten offenen Rätsel der modernen Physik.</p>
+                  <span class="mono-badge subtle">GRAVITATIONSLINSEN</span>
+                </div>
+              </details>
+              <details class="deep-item glass-panel">
+                <summary><span class="deep-idx">03</span><span>Warum schwebt das James-Webb-Teleskop 1,5 Mio. km entfernt?</span><span class="deep-plus">+</span></summary>
+                <div class="deep-body">
+                  <p>Am Lagrange-Punkt L₂ halten sich die Schwerkraft von Sonne und Erde die Waage. Dort bleiben Sonne, Erde und Mond ständig auf derselben Seite des Teleskops. Ein fünfschichtiger Sonnenschutz kühlt die Spiegel auf unter −220 °C — entscheidend, um das schwache Infrarotlicht der ersten Galaxien zu messen.</p>
+                  <span class="mono-badge subtle">LAGRANGE-PUNKT L₂</span>
+                </div>
+              </details>
+              <details class="deep-item glass-panel">
+                <summary><span class="deep-idx">04</span><span>Das Fermi-Paradoxon: Wo sind alle anderen?</span><span class="deep-plus">+</span></summary>
+                <div class="deep-body">
+                  <p>Allein unsere Milchstraße enthält über 100 Milliarden Sterne und geschätzt Milliarden erdähnliche Planeten. Die Wahrscheinlichkeit für fremdes Leben wirkt riesig — und dennoch ist der Himmel verdächtig still. Vielleicht ist intelligentes Leben extrem selten, vielleicht lauschen wir falsch, oder die Distanzen sind schlicht zu gewaltig.</p>
+                  <span class="mono-badge subtle">ASTROBIOLOGIE</span>
+                </div>
+              </details>
+              <details class="deep-item glass-panel">
+                <summary><span class="deep-idx">05</span><span>Verdampfen schwarze Löcher wirklich?</span><span class="deep-plus">+</span></summary>
+                <div class="deep-body">
+                  <p>Stephen Hawking zeigte rechnerisch, dass Quantenfluktuationen direkt am Ereignishorizont dazu führen, dass schwarze Löcher winzige Wärmestrahlung abgeben. Ein Loch von Sonnenmasse bräuchte allerdings unvorstellbar viel länger als das heutige Alter des Universums, um auf diese Weise zu verdampfen.</p>
+                  <span class="mono-badge subtle">HAWKING-STRAHLUNG</span>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 08 / STATIC WEB TECH SHOWCASE ================= -->
+        <section class="section-block tech-section" id="tech" aria-labelledby="tech-title">
+          <div class="section-head reveal">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> 08 / BEHIND THE SCENES</p>
+              <h2 id="tech-title">Alles hier.<br><span>Nur statische Dateien.</span></h2>
+            </div>
+            <p class="section-desc">
+              Ausgeliefert von einem 26-Zeilen-Go-Server im Docker-Container. Keine Datenbank, keine externen CDNs,
+              keine Tracking-Skripte — pure Web-Standards im Browser.
+            </p>
+          </div>
+
+          <div class="tech-bento reveal">
+            <div class="tech-card glass-panel span-2">
+              <span class="tech-tag">WEBGL &amp; GLSL SHADER</span>
+              <h3>Prozedurale 3D-Welten ohne 3D-Modelldateien</h3>
+              <p>Kontinente, Eiskrusten, Atmosphären-Fresnel-Leuchten, Akkretionsscheiben und bipolare Pulsar-Jets entstehen live aus mathematischem Noise und eigenen Shader-Programmen auf deiner GPU.</p>
+            </div>
+            <div class="tech-card glass-panel">
+              <span class="tech-tag">PHYSIK-ENGINE</span>
+              <h3>Echte N-Körper-Gravitation</h3>
+              <p>Das Slingshot-Spiel integriert Bahnen mit Sub-Step-Physik und berechnet deine Fluglinie samt Gravity-Assists in Echtzeit.</p>
+            </div>
+            <div class="tech-card glass-panel">
+              <span class="tech-tag">WEB AUDIO API</span>
+              <h3>Synthetisierter Sound</h3>
+              <p>Ambient-Weltraum-Drone, Warp-Sweeps und Spiel-Effekte — zu 100 % aus Oszillatoren und Filtern berechnet, ohne eine einzige MP3-Datei.</p>
+            </div>
+            <div class="tech-card glass-panel">
+              <span class="tech-tag">OFFLINE &amp; PRIVAT</span>
+              <h3>Null externe Anfragen</h3>
+              <p>Three.js und Lit sind lokal eingebunden. Spielstände und Rekorde liegen ausschließlich in deinem <code>localStorage</code>.</p>
+            </div>
+            <div class="tech-card glass-panel">
+              <span class="tech-tag">UI &amp; ARCHITEKTUR</span>
+              <h3>Modulare ES-Module &amp; Web Components</h3>
+              <p>Sauber getrennt in <code>hero3d.js</code>, <code>scale.js</code>, <code>atlas.js</code>, <code>blackhole.js</code>, <code>orrery.js</code>, <code>game.js</code>, <code>quiz.js</code> und <code>audio.js</code> — inklusive Command Palette (<code>Strg+K</code>).</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Final Callout -->
         <section class="final-callout reveal" aria-label="Abschluss">
-          <span class="callout-star" aria-hidden="true">✳</span>
-          <p>DU BIST EIN TEIL DAVON.</p>
-          <h2>Und das Universum<br><span>ist noch lange nicht fertig.</span></h2>
-          <a href="#atlas">NOCH EINMAL LOSFLIEGEN <span aria-hidden="true">↑</span></a>
+          <div class="callout-orbit" aria-hidden="true"></div>
+          <p class="eyebrow center"><span class="eyebrow-line"></span> DU BIST AUS STERNENSTAUB <span class="eyebrow-line"></span></p>
+          <h2>Das Universum<br><span class="gradient-text">wartet direkt über uns.</span></h2>
+          <div class="callout-actions">
+            <a href="#game" class="btn-primary"><span>Nochmal abheben</span><span aria-hidden="true">↗</span></a>
+            <a href="#top" class="btn-ghost"><span>Zum Observatorium ↑</span></a>
+          </div>
         </section>
       </main>
 
       <footer class="footer">
-        <a class="footer-brand" href="#">orbital.</a>
-        <span>GEMACHT ZUM STAUNEN · OHNE TRACKING</span>
-        <span class="footer-right">EIN KLEINES WEB-UNIVERSUM <span aria-hidden="true">✳</span></span>
+        <a class="footer-brand" href="#top">orbital<span>.</span></a>
+        <span>100% STATISCHE WEB-DEMO · ZERO TRACKING · ZERO CDNS</span>
+        <span class="footer-right">GEBAUT ZUM STAUNEN ✳</span>
       </footer>
     </div>
   </body>
